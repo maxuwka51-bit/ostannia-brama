@@ -183,7 +183,7 @@ function gradeUp(w) { // вищий грейд — ще одна властив�
 }
 
 // ---------- помічники: автоматизація за іскри пекла ----------
-const HELL = 6; // з якої складності переродження дає іскри («Пекло I»)
+const HELL = 6, SPARK = 2; // «Пекло I»; з якої складності переродження дає іскри («Важка»)
 const AUTO = { // c — ціна в іскрах, i — значок; куплене лишається назавжди, вмикають і вимикають у «Ще»
   rep:   {n:'Муляр', c:10, i:'hammer coin', d:'лагодить браму після перемоги', o:'Лагодити браму після бою'},
   learn: {n:'Наставник', c:20, i:'book arm', d:'розподіляє перки за вас', o:'Самому розподіляти перки'},
@@ -194,7 +194,8 @@ const AUTO = { // c — ціна в іскрах, i — значок; купле
 };
 const au = k => !!G.re.au[k];
 const sparks = n => plur(n, 'іскра', 'іскри', 'іскор');
-const sparkGain = (d = G.day, f = G.df) => f < HELL || d < RE_DAY ? 0 : (f - HELL + 1) * Math.floor(Math.min(d, LONG.days) / 10); // за переродження: що глибше пекло й довше життя, то більше
+const sparkK = f => f < SPARK ? 0 : f < HELL ? f - SPARK + 1 : (f - HELL + 1) * 5; // іскор за 50 прожитих днів: Важка 1 … Бог 4, Пекло I 5, Пекло II 10…
+const sparkGain = (d = G.day, f = G.df) => d < RE_DAY ? 0 : f < HELL ? sparkK(f) * Math.floor(Math.min(d, LONG.days) / 50) : sparkK(f) / 5 * Math.floor(Math.min(d, LONG.days) / 10); // за переродження: що важче й довше життя, то більше
 function auFix() { for (const k in AUTO) if (!au(k)) G.opt[k] = false; } // некуплене не працює, хоч би звідки взялося налаштування
 function autoBuild() {
   const w = {slot: .3, drill: .5, wall: .8, store: 3, trap: 1.5};

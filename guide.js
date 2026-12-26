@@ -169,7 +169,7 @@ function bookHtml() {
   ${sec('Споруди', Object.values(DUN).map(D => `<p><strong>${D.n}.</strong> На першому рівні: ${D.d(1).charAt(0).toLowerCase() + D.d(1).slice(1)}</p>`).join(''))}
   ${sec('Пробудження героїв', `<p>Потрібні печаті й рівень героя: ${[0, 1, 2].map(n => `${awCost(n)} печатей і ${awNeed(n)}-й рівень`).join(', далі ')}. Кожен ступінь дає ще +${AWD * 100}% шкоди.</p>${Object.keys(AW).map(k => `<p><strong>${UNITS[k].n}, «${AW[k].n}»:</strong> ${AW[k].d}</p>`).join('')}`)}
   ${sec('Складності', DF.slice(0, 7).map(D => `<p><strong>${D.n}</strong>: здоров’я ворогів ×${mul(D.hp)}, удари ×${mul(D.dmg)}, камені ×${mul(D.st)}</p>`).join('') + '<p>Далі йде «Пекло» аж до XV.</p>')}
-  ${sec('Іскри пекла й помічники', `<p>Іскри дають за переродження на складності «Пекло». За них у «Крамниці» купують помічників, і ті лишаються після переродження.</p>${Object.values(AUTO).map(A => `<p><strong>${A.n}</strong> (${sparks(A.c)}): ${A.d}</p>`).join('')}`)}</div>`;
+  ${sec('Іскри пекла й помічники', `<p>Іскри дають за переродження, починаючи зі складності «Важка», а найбільше в «Пеклі». За них у «Крамниці» купують помічників, і ті лишаються після переродження.</p>${Object.values(AUTO).map(A => `<p><strong>${A.n}</strong> (${sparks(A.c)}): ${A.d}</p>`).join('')}`)}</div>`;
 }
 function bookOpen() { const m = $('#modal'); m.innerHTML = bookHtml(); m.hidden = false; m.scrollTop = 0; m.querySelector('[data-a=no]').focus(); }
 Object.assign(ACT, {
