@@ -85,11 +85,12 @@ const QUESTS = [
   ...DFQ.map(([i, n], q) => ordeal('d' + i, `Підкорення: ${n}`, `Прожити 1000 днів на складності «${n}»`, r => r.best[i] || 0, 1000, 300 * (q + 1)))
 ];
 
-const newRe = () => ({n: 0, st: 0, up: {}, q: {}, days: 0, top: 0, hard: 0, boss: 0, md: 0, best: {}, gd: {}, df: 1}); // md — медалі, best — рекорд на кожній складності, gd — уже здолані вартові
+const newRe = () => ({n: 0, st: 0, up: {}, q: {}, days: 0, top: 0, hard: 0, boss: 0, md: 0, best: {}, gd: {}, df: 1, isk: 0, au: {}}); // md — медалі, best — рекорд на кожній складності, gd — уже здолані вартові
 function fixRe(g) { // старі збереження: зараховуємо вже прожите
   const o = g.re && typeof g.re === 'object' ? g.re : {days: g.day - 1, top: Math.max(g.stats.best, g.day - 1), hard: g.stats.hard, boss: g.stats.boss}, r = newRe();
   g.stats.best = Math.max(g.stats.best, +o.top || 0);
-  for (const k of ['n', 'st', 'days', 'top', 'hard', 'boss', 'md']) r[k] = Math.max(0, Math.floor(+o[k] || 0));
+  if (o.au && typeof o.au === 'object') for (const k in AUTO) if (o.au[k]) r.au[k] = 1;
+  for (const k of ['n', 'st', 'days', 'top', 'hard', 'boss', 'md', 'isk']) r[k] = Math.max(0, Math.floor(+o[k] || 0));
   for (const k in RE) if (o.up && +o.up[k] > 0) r.up[k] = Math.min(RE[k].max, Math.floor(+o.up[k]));
   for (const q of QUESTS) if (o.q && o.q[q.id]) r.q[q.id] = 1;
   if (o.best) for (const k in o.best) r.best[k] = Math.max(0, +o.best[k] || 0); else r.best[1] = r.top;
@@ -106,8 +107,9 @@ const questOk = q => !G.re.q[q.id] && q.f(G.re) >= q.need;
 const bagMax = () => 60 + (re('bag') + dun('store')) * 10;
 
 function rebirth(gain = reGain(), lead = G.units[0].k) {
+  const isk = sparkGain();
   const r = G.re, opt = G.opt, nid = G.nid, S = G.stats, ach = G.ach, av = G.av, jew = [...G.jew, ...G.units.flatMap(u => [u.nk, u.rg]).filter(Boolean)], old = [...team(), ...G.units].map(u => u.k).filter((k, i, a) => a.indexOf(k) === i && k !== lead);
-  newGame(lead); G.nid += nid; G.units.forEach(u => { u.w.id += nid; }); G.re = r; G.opt = opt; G.jew = jew; G.stats = S; S.led[lead] = 1; G.ach = ach; G.av = av; G.df = dfOpen(r.df) ? r.df : 1; r.n++; r.st += gain;
+  newGame(lead); G.nid += nid; G.units.forEach(u => { u.w.id += nid; }); G.re = r; G.opt = opt; G.jew = jew; G.stats = S; S.led[lead] = 1; G.ach = ach; G.av = av; G.df = dfOpen(r.df) ? r.df : 1; r.n++; r.st += gain; r.isk += isk;
   startLife(old); return gain;
 }
 function startLife(old = []) { // підсилення, що діють лише на старті життя

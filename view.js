@@ -349,7 +349,8 @@ const SFX = {
 // ---------- збереження ----------
 const KEY = 'ostannia-brama-1';
 function save() { try { localStorage.setItem(KEY, JSON.stringify(G)); } catch (e) {} }
-function valid(o) { return o && o.v === 1 && Array.isArray(o.units) && o.units.length && o.units.every(u => UNITS[u.k] && u.w && WEAP[u.w.t]) && Array.isArray(o.inv) && o.inv.every(i => WEAP[i.t] && RAR[i.r] && Array.isArray(i.mods) && i.mods.every(m => MODS[m[0]])) && o.day >= 1 && o.opt && o.stats && o.dun && o.ach; }
+const oldSeason = o => !!o && o.v === 1 && Array.isArray(o.units) && (o.se || 1) !== SEASON;
+function valid(o) { return o && o.v === 1 && o.se === SEASON && Array.isArray(o.units) && o.units.length && o.units.every(u => UNITS[u.k] && u.w && WEAP[u.w.t]) && Array.isArray(o.inv) && o.inv.every(i => WEAP[i.t] && RAR[i.r] && Array.isArray(i.mods) && i.mods.every(m => MODS[m[0]])) && o.day >= 1 && o.opt && o.stats && o.dun && o.ach; }
 
 // ---------- інтерфейс ----------
 let jsel = null, autoT = 0, scr = 'title', tab = 'team', sel = 0, isel = null, res = null, paused = false, toastT;
@@ -357,6 +358,10 @@ function toast(t) { const e = $('#toast'); e.textContent = t; e.className = 'on'
 function confirmBox(text, yes, fn) { $('#modal').innerHTML = `<div class="box"><p>${text}</p><div class="row"><button data-a="no">Ні</button><button class="hot" data-a="yes">${yes}</button></div></div>`; $('#modal').hidden = false; confirmBox.fn = fn; $('#modal [data-a=no]').focus(); }
 const closeModal = () => { $('#modal').hidden = true; };
 
+// помічники в крамниці й замкнені кнопки там, де їх умикають
+const auLock = (k, n) => `<button class="aul" data-a="auto" title="Помічник «${AUTO[k].n}», ${sparks(AUTO[k].c)}"><i class="lk"></i>${n} <i class="spark"></i>${AUTO[k].c}</button>`;
+const auShop = () => `<h2 id="aus">Помічники <small>роблять рутину за вас, куплене лишається назавжди</small></h2><p class="aup"><b><i class="spark"></i>${fmt(G.re.isk)}</b> Іскри пекла дають за переродження на складності «Пекло». Що глибше пекло й довше прожите життя, то більше іскор.</p>
+    <div class="list wide">${Object.keys(AUTO).map(k => { const A = AUTO[k], own = au(k), on = !!G.opt[k]; return `<div class="line aux${own ? ' own' : ''}">${icon(A.i, '#ff8a4a', 60)}<div><strong>${A.n}</strong><p>${A.d.charAt(0).toUpperCase() + A.d.slice(1)}</p></div>${own ? `<button data-a="opt" data-v="${k}" aria-pressed="${on}">${on ? 'Увімкнено' : 'Вимкнено'}</button>` : `<button class="hot" data-a="aubuy" data-v="${k}" ${G.re.isk < A.c ? 'disabled' : ''} aria-label="Купити: ${A.n}, ${sparks(A.c)}"><i class="spark"></i>${A.c}</button>`}</div>`; }).join('')}</div>`;
 const TABS = {team: 'Команда', gear: 'Зброя', shop: 'Крамниця', dun: 'Підземелля', lab: 'Лабораторія', ach: 'Досягнення', re: 'Переродження', set: 'Ще'};
 const itemName = w => `${WEAP[w.t].n}${w.e ? ' +' + w.e : ''}`;
 const weapCell = (w, a, on) => `<button class="cell${on ? ' on' : ''}" style="--r:${RAR[w.r].c}" data-a="${a}" data-v="${w.id}" aria-label="${itemName(w)}, ${RAR[w.r].n}, рівень ${w.l}">${pic('wep', w.t, 42)}<i>${w.l}</i>${w.nw ? '<b>нова</b>' : ''}${w.lk ? '<u></u>' : ''}</button>`;
@@ -427,7 +432,7 @@ const VIEW = {
     const row = i => { const p = price(i), full = !roomFor(i), b = bestFor(i), n = itemName(i); return `<div class="line good${i.keep ? ' kept' : ''}">${lootCell(i)}<div><strong style="color:${RAR[i.r].c}">${n}</strong><p>${RAR[i.r].n}, рівень ${i.l}</p>${i.mods.length ? `<p>${i.mods.map(m => `+${m[1]}% ${MODS[m[0]].n}`).join(', ')}</p>` : ''}${b ? b[1] > .005 ? `<p class="up">${UNITS[b[0].k].n}: +${Math.round(b[1] * 100)}% шкоди за секунду</p>` : '<p>Слабша за те, що вже є в команди</p>' : '<p>Зараз нікому в команді не підходить</p>'}</div><div class="buy"><button ${G.gold < p || full ? 'disabled' : ''} data-a="buy" data-v="${i.id}" aria-label="Купити: ${n}, ${p} золота">${full ? 'Немає місця' : `<span class="coin"></span>${fmt(p)}`}</button><button class="keep" data-a="keep" data-v="${i.id}" aria-pressed="${!!i.keep}" aria-label="${i.keep ? 'Зняти замок' : 'Відкласти'}: ${n}"><i class="lk"></i>${i.keep ? 'Замкнено' : 'Замкнути'}</button></div></div>`; };
     const K = S.it.filter(i => i.keep), W = S.it.filter(i => !i.keep);
     return `${campView('shop')}<div class="row"><p>Новий товар після кожного прожитого дня. Зброя тут рідкісніша, ніж випадає в бою. Замкнене чекає на вас за тією самою ціною, доки не купите.</p><button data-a="reroll" ${G.gold < rc ? 'disabled' : ''}>Оновити товар <span class="coin"></span>${fmt(rc)}</button></div>
-    ${K.length ? `<h2>Відкладено <small>${K.length} з ${KEEP}</small></h2><div class="list wide">${K.map(row).join('')}</div>` : ''}<h2>Товар ${G.day}-го дня</h2>${W.length ? `<div class="list wide">${W.map(row).join('')}</div>` : '<p>Усе розкуплено. Наступний завіз після прожитого дня.</p>'}`;
+    ${K.length ? `<h2>Відкладено <small>${K.length} з ${KEEP}</small></h2><div class="list wide">${K.map(row).join('')}</div>` : ''}<h2>Товар ${G.day}-го дня</h2>${W.length ? `<div class="list wide">${W.map(row).join('')}</div>` : '<p>Усе розкуплено. Наступний завіз після прожитого дня.</p>'}${auShop()}`;
   },
   dun() {
     return `${HALL.dun.html()}
@@ -447,7 +452,7 @@ const VIEW = {
   re() {
     const R = G.re, ok = canRe(), g = reGain(), nt = (Math.floor(G.day / 10) + 1) * 10;
     const seg = `<div class="chips" role="group" aria-label="Розділ">${[['tree', 'Дерево', 'gem root', '#8fd3f0'], ['q', 'Завдання', 'scroll', '#d2a04a']].map(([k, n, ic, c]) => `<button data-a="rtab" data-v="${k}" aria-pressed="${rtab === k}">${icon(ic, c, 34)}${n}${k === 'q' && QUESTS.some(questOk) ? '<i class="dot"></i>' : ''}</button>`).join('')}</div>`;
-    return `${HALL.re.html()}<section class="panel altar"><div><h2>${ok ? `Переродитися й отримати ${stones(g)}` : 'Переродження ще спить'}</h2>
+    return `${HALL.re.html()}<section class="panel altar"><div><h2>${ok ? `Переродитися й отримати ${stones(g)}${sparkGain() ? ` та ${sparks(sparkGain())} пекла` : ''}` : 'Переродження ще спить'}</h2>
     <p>${ok ? G.day >= LONG.days ? 'Ви пройшли весь шлях із нагородами: далі каменів не більшає.' : `Зараз ${G.day}-й день. На ${nt}-му буде ${stones(reGain(nt))}. Кожні 10 днів додають більше за попередні, і так до ${LONG.days}-го.` : `Дійдіть до ${RE_DAY}-го дня за одне життя. Лишилося ${days(RE_DAY - G.day)}.`}</p>
     <p class="mut">Почнете з першого дня. Знову оберете героя. Зникнуть золото, зброя, споруди, герої з перками й пробудженням, печаті та лабораторія. Лишаться намиста, персні, медалі, досягнення, камені й куплене за них.</p></div>
     <div class="col"><p class="have"><i class="stone"></i>${fmt(R.st)}<small>каменів у вас</small></p><button class="fight" data-a="rebirth" ${ok ? '' : 'disabled'}>Переродитися</button></div></section>
@@ -456,7 +461,7 @@ const VIEW = {
   set() {
     const o = G.opt;
     return `<div class="two"><section><h2>Звук</h2><div class="vols">${volRow()}</div><h3>Звук убивства</h3><div class="row chips" role="group" aria-label="Звук убивства">${DIES.map((d, i) => `<button data-a="dies" data-v="${i}" aria-pressed="${i === (o.die || 0)}">${d[0]}</button>`).join('')}</div>
-    <h2>Зручності</h2><div class="row"><button data-a="opt" data-v="rep" aria-pressed="${!!o.rep}">Лагодити браму після бою: ${o.rep ? 'так' : 'ні'}</button><button data-a="opt" data-v="next" aria-pressed="${!!o.next}">Самому починати наступний бій: ${o.next ? 'так' : 'ні'}</button>${[['learn', 'Самому розподіляти перки'], ['gear', 'Самому міняти й гартувати зброю, зайве продавати'], ['build', 'Самому будувати й наймати'], ['lab', 'Самому обирати дослідження'], ['nonum', 'Ховати числа шкоди']].map(([k, n]) => `<button data-a="opt" data-v="${k}" aria-pressed="${!!o[k]}">${n}: ${o[k] ? 'так' : 'ні'}</button>`).join('')}</div>
+    <h2>Зручності</h2><div class="row">${Object.keys(AUTO).filter(k => AUTO[k].o).map(k => au(k) ? `<button data-a="opt" data-v="${k}" aria-pressed="${!!o[k]}">${AUTO[k].o}: ${o[k] ? 'так' : 'ні'}</button>` : auLock(k, AUTO[k].o)).join('')}<button data-a="opt" data-v="nonum" aria-pressed="${!!o.nonum}">Ховати числа шкоди: ${o.nonum ? 'так' : 'ні'}</button></div>
     ${foeList()}<h2>Як грати</h2><p>Усі механіки, герої, вороги й погода описані в пораднику. Там же вмикають і вимикають навчання.</p><button data-a="book">Відкрити порадник</button></section>
     <section class="panel"><h2>Збереження</h2><p>Гра зберігається сама в цьому браузері. Щоб перенести її на інший пристрій, скопіюйте код.</p><textarea id="code" rows="4" spellcheck="false" aria-label="Код збереження" placeholder="Код збереження"></textarea><div class="row"><button data-a="copy">Скопіювати мій код</button><button data-a="load">Завантажити код</button></div><h3>Почати спочатку</h3><p>Весь поступ буде стерто, разом із каменями й підсиленнями.</p><button data-a="reset">Нова гра</button></section></div>`;
   }
@@ -466,7 +471,7 @@ function renderBase() {
   const pts = team().reduce((s, u) => s + u.sp, 0), nw = G.inv.some(i => i.nw) || G.jew.some(i => i.nw), cl = Object.values(G.ach).includes(1), rc = repairCost(), hurt = G.hp < maxHp() - .5, boss = G.day % 5 === 0;
   $('#base').innerHTML = `<header><button class="home" data-a="home" title="На головний екран" aria-label="На головний екран"><svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path d="M12 2.5 1.8 11.4l1.7 1.9L5 12v9.5h5.2v-6h3.6v6H19V12l1.5 1.3 1.7-1.9L18.5 8V3.5h-3v2Z" fill="currentColor"/></svg></button><div class="day"><h1>День ${G.day}</h1><p>${G.re.n ? `Життя ${G.re.n + 1}. ` : ''}${guardAt(G.day) ? `Сьогодні вартовий: ${guardName(G.day)}` : boss ? 'Сьогодні йде ' + FOES[['chief', 'pala', 'archm'][(G.day / 5 - 1) % 3]].n : 'Хвиль: ' + Math.min(4 + (G.day / 5 | 0), 8)}${freshFoe(G.day) ? `. Уперше йде ${FOES[freshFoe(G.day)].n.toLowerCase()}` : ''}</p></div>
   <div class="gold"><span class="coin"></span>${fmt(G.gold)}<small>платня ${fmt(payTotal())} на день</small></div>
-  <div class="cur"><span title="Медалі"><i class="medal"></i>${fmt(G.re.md)}</span><span title="Печаті"><i class="seal"></i>${fmt(G.seal)}</span><span title="Камені"><i class="stone"></i>${fmt(G.re.st)}</span></div>
+  <div class="cur"><span title="Медалі"><i class="medal"></i>${fmt(G.re.md)}</span><span title="Печаті"><i class="seal"></i>${fmt(G.seal)}</span><span title="Камені"><i class="stone"></i>${fmt(G.re.st)}</span>${G.re.isk || G.df >= HELL ? `<span title="Іскри пекла"><i class="spark"></i>${fmt(G.re.isk)}</span>` : ''}</div>
   <div class="hp"><div class="hpb" id="bhp"><canvas aria-hidden="true"></canvas></div><small>Брама ${fmt(Math.ceil(G.hp))} / ${fmt(maxHp())}</small>${hurt ? `<button data-a="repair" ${G.gold < 1 ? 'disabled' : ''} title="Полагодити браму" aria-label="Полагодити браму">${icon('hammer', '#d2a04a', 26)}<span class="rw">Полагодити</span> <span class="coin"></span>${fmt(Math.min(rc, G.gold))}</button>` : ''}</div>
   <div class="go"><button class="diff" data-a="diff" aria-pressed="${G.df > 1}" aria-expanded="${dfo}" aria-controls="dfm"><span><small>Складність</small>${df().n}</span><i class="car"></i></button>${dfo ? dfMenu() : ''}<button class="fight" data-a="fight">У бій</button></div></header>
   <nav>${Object.keys(TABS).map(k => `<button data-a="tab" data-v="${k}" class="${k === tab ? 'on' : ''}" ${k === tab ? 'aria-current="page"' : ''}>${icon(...TAB_I[k], 34)}<span>${TABS[k]}</span>${(k === 'team' && pts) || (k === 'gear' && nw) || (k === 'shop' && !shop().seen && tab !== 'shop') || (k === 'ach' && cl) || (k === 'lab' && !G.lab.cur && !G.opt.lab) || (k === 're' && QUESTS.some(questOk)) ? '<i class="dot"></i>' : ''}</button>`).join('')}</nav><main><div class="wxr">${wxChip(G.day)}<button data-a="book">${icon('scroll', '#d2a04a', 26)}Порадник</button></div>${VIEW[tab]()}</main>`;
@@ -486,7 +491,7 @@ function renderResult() {
   ${(r.lab || []).map(n => `<p class="up">Вивчено: ${n}</p>`).join('')}${r.ups.map(u => `<p class="up">${UNITS[u[0]].n}: рівень ${u[1]}</p>`).join('')}${r.ach.slice(0, 5).map(a => `<p class="up">Досягнення: ${a[1]}</p>`).join('')}${r.ach.length > 5 ? `<p class="up">І ще досягнень: ${r.ach.length - 5}</p>` : ''}</section>
   <section><h3>Скарбниця</h3><dl><dt>Переможено героїв</dt><dd>${r.kills}</dd><dt>Золото з бою</dt><dd>+${fmt(r.gold)}</dd>${r.md ? `<dt>Медалі</dt><dd><i class="medal"></i>+${r.md}</dd>` : ''}${r.seal ? `<dt>Печаті</dt><dd><i class="seal"></i>+${r.seal}</dd>` : ''}${r.bank ? `<dt>Скарбниця</dt><dd>+${fmt(r.bank)}</dd>` : ''}${r.stat ? `<dt>Статуї слави</dt><dd>+${fmt(r.stat)}</dd>` : ''}${r.fix ? `<dt>Ремонт брами</dt><dd>−${fmt(r.fix)}</dd>` : ''}${r.sold ? `<dt>Продано здобичі</dt><dd>+${fmt(r.sold)}</dd>` : ''}${r.pay ? `<dt>Платня монстрам</dt><dd>−${fmt(r.pay)}</dd>` : ''}</dl></section></div>
   ${r.loot.length ? `<h3>Здобич</h3><div class="bag">${r.loot.map(lootCell).join('')}</div>` : ''}
-  ${autoT > 0 ? `<button class="fight" data-a="fight">Далі через <span id="cnt">${Math.ceil(autoT)}</span></button>` : ''}<div class="row ends"><button class="${autoT > 0 ? '' : 'fight'}" data-a="tocamp">До підземелля</button>${r.win ? `<button data-a="nextauto" aria-pressed="${!!G.opt.next}">${G.opt.next ? 'Зупинити автостарт' : 'Далі самому, без зупинок'}</button>` : ''}</div></div>`;
+  ${autoT > 0 ? `<button class="fight" data-a="fight">Далі через <span id="cnt">${Math.ceil(autoT)}</span></button>` : ''}<div class="row ends"><button class="${autoT > 0 ? '' : 'fight'}" data-a="tocamp">До підземелля</button>${r.win && au('next') ? `<button data-a="nextauto" aria-pressed="${!!G.opt.next}">${G.opt.next ? 'Зупинити автостарт' : 'Далі самому, без зупинок'}</button>` : ''}</div></div>`;
 }
 
 const armNext = () => { autoT = G.opt.next && res && res.win && !res.open && !res.df ? 2 : 0; }; // автостарт чекає 2 с; після поразки не діє
@@ -497,7 +502,7 @@ function show(s) {
 let dfo = false; // чи розгорнуто список складностей
 function dfMenu() {
   const R = G.re, d1 = G.day === 1, cho = d1 ? G.df : R.df;
-  return `<div class="dfm" id="dfm" role="group" aria-label="Складність"><p>${d1 ? 'Можна змінити, поки не минув перший день.' : 'Вибір почне діяти з наступного життя.'}</p>${DF.map((D, i) => { const op = dfOpen(i), now = !d1 && i === G.df; return `<button data-a="df" data-v="${i}" aria-pressed="${i === cho}" ${op ? '' : 'disabled'} style="--c:${D.c}"><b>${i > 5 ? ROM[i - 6] : i + 1}</b><span><strong>${D.n}</strong><small>Здоров’я ×${mul(D.hp)}, удари ×${mul(D.dmg)}</small>${op ? R.best[i] ? `<small>Найкраще життя: ${days(R.best[i])}</small>` : '' : `<small class="dn">Закрито: ${DF_DAY} днів на «${DF[i - 1].n}»</small>`}</span><em>${i === cho ? now || d1 ? 'обрано' : 'далі' : now ? 'зараз' : ''}<i><i class="stone"></i>×${mul(D.st)}</i></em></button>`; }).join('')}</div>`;
+  return `<div class="dfm" id="dfm" role="group" aria-label="Складність"><p>${d1 ? 'Можна змінити, поки не минув перший день.' : 'Вибір почне діяти з наступного життя.'}</p>${DF.map((D, i) => { const op = dfOpen(i), now = !d1 && i === G.df; return `<button data-a="df" data-v="${i}" aria-pressed="${i === cho}" ${op ? '' : 'disabled'} style="--c:${D.c}"><b>${i > 5 ? ROM[i - 6] : i + 1}</b><span><strong>${D.n}</strong><small>Здоров’я ×${mul(D.hp)}, удари ×${mul(D.dmg)}</small>${op ? R.best[i] ? `<small>Найкраще життя: ${days(R.best[i])}</small>` : '' : `<small class="dn">Закрито: ${DF_DAY} днів на «${DF[i - 1].n}»</small>`}</span><em>${i === cho ? now || d1 ? 'обрано' : 'далі' : now ? 'зараз' : ''}<i><i class="stone"></i>×${mul(D.st)}</i>${i >= HELL ? `<i><i class="spark"></i>×${i - HELL + 1}</i>` : ''}</em></button>`; }).join('')}</div>`;
 }
 const dfClose = () => { if (!dfo) return; dfo = false; const m = $('#dfm'); if (m) m.remove(); const b = $('.diff'); if (b) b.setAttribute('aria-expanded', false); };
 document.addEventListener('click', e => { if (!e.target.closest('.dfm,.diff')) dfClose(); }, true);
@@ -560,15 +565,17 @@ const ACT = {
   build(v) { const k = v.split(':')[0], n = +(v.split(':')[1] || 1); if (dun(k) + n > DUN[k].max || !pay(dunCost(k, n))) return; const was = tierOf(k), hp = maxHp(); G.dun[k] = dun(k) + n; G.stats.bld += n; if (tierOf(k) > was) toast(was ? DUN[k].n + ': новий вигляд на полі бою' : DUN[k].n + ': тепер на полі бою'); G.hp += maxHp() - hp; fx.sound('forge'); builtK = k; campHit(); },
   repair() { repairGate(); fx.sound('forge'); },
   claim(k) { claimAch(ACH.find(a => a[0] === k)); fx.sound('coin'); },
-  rtab(v) { rtab = v; }, diff() { dfo = !dfo; }, opt(k) { G.opt[k] = !G.opt[k]; },
+  rtab(v) { rtab = v; }, diff() { dfo = !dfo; }, opt(k) { if (AUTO[k] && !au(k)) return; G.opt[k] = !G.opt[k]; },
   fight() { [...G.inv, ...G.jew].forEach(i => i.nw = 0); startBattle(); paused = false; show('battle'); }, tocamp() { tab = G.units.some(u => u.sp && u.on) ? 'team' : tab; const i = G.units.findIndex(u => u.sp && u.on); if (i >= 0) sel = i; show('base'); },
   copy() { const c = btoa(unescape(encodeURIComponent(JSON.stringify(G)))); $('#code').value = c; navigator.clipboard.writeText(c).then(() => toast('Код скопійовано'), () => { $('#code').select(); toast('Скопіюйте код із поля'); }); return 1; },
-  load() { let o; try { o = JSON.parse(decodeURIComponent(escape(atob($('#code').value.trim())))); } catch (e) {} if (!valid(o)) { toast('Це не схоже на код збереження'); return 1; } confirmBox(`Завантажити гру з ${+o.day}-го дня? Поточний поступ буде замінено.`, 'Завантажити', () => { G = o; migrate(G); sel = 0; isel = null; toast('Гру завантажено'); }); return 1; },
+  load() { let o; try { o = JSON.parse(decodeURIComponent(escape(atob($('#code').value.trim())))); } catch (e) {} if (!valid(o)) { toast(oldSeason(o) ? 'Це код минулого сезону, він уже не діє' : 'Це не схоже на код збереження'); return 1; } confirmBox(`Завантажити гру з ${+o.day}-го дня? Поточний поступ буде замінено.`, 'Завантажити', () => { G = o; migrate(G); sel = 0; isel = null; toast('Гру завантажено'); }); return 1; },
   rebuy(k) { const c = reCost(k); if (re(k) >= RE[k].max || G.re.st < c || reLock(k)) return; G.re.st -= c; const m = maxHp(); G.re.up[k] = re(k) + 1; G.hp += maxHp() - m; fx.sound('learn'); },
   quest(id) { const q = QUESTS.find(x => x.id === id); if (!questOk(q)) return; G.re.q[id] = 1; G.re.st += q.st; fx.sound('coin'); toast('Отримано ' + stones(q.st)); },
-  rebirth() { if (!canRe()) return; const g = reGain(); confirmBox(`Закінчити це життя на ${G.day}-му дні й отримати ${stones(g)}? Золото, зброя, споруди, герої, печаті й лабораторія зникнуть, прикраси, медалі й досягнення лишаться. Далі оберете героя.`, 'Обрати героя', () => { pk = {k: G.units[0].k, re: g}; show('pick'); $('#pick').scrollTop = 0; }); },
+  rebirth() { if (!canRe()) return; const g = reGain(); confirmBox(`Закінчити це життя на ${G.day}-му дні й отримати ${stones(g)}${sparkGain() ? ` та ${sparks(sparkGain())} пекла` : ''}? Золото, зброя, споруди, герої, печаті й лабораторія зникнуть, прикраси, медалі й досягнення лишаться. Далі оберете героя.`, 'Обрати героя', () => { pk = {k: G.units[0].k, re: g}; show('pick'); $('#pick').scrollTop = 0; }); },
   tore() { tab = 're'; show('base'); $('#base').scrollTop = 0; },
-  nextauto() { G.opt.next = !G.opt.next; armNext(); save(); renderResult(); },
+  auto() { tab = 'shop'; show('base'); const e = $('#aus'); if (e) e.scrollIntoView(); return 1; },
+  aubuy(k) { const A = AUTO[k]; if (!A || au(k) || G.re.isk < A.c) return; G.re.isk -= A.c; G.re.au[k] = 1; G.opt[k] = true; fx.sound('learn'); toast(`${A.n} береться до роботи`); },
+  nextauto() { if (!au('next')) return; G.opt.next = !G.opt.next; armNext(); save(); renderResult(); },
   reset() { confirmBox('Почати нову гру? Коли оберете героя й почнете, поточний поступ зникне назавжди, разом із каменями й підсиленнями.', 'Почати нову', () => { pk = {k: pk.k, re: 0, set: 1}; show('pick'); $('#pick').scrollTop = 0; }); },
   yes() { closeModal(); confirmBox.fn(); }, no: closeModal,
   spec(v) { const b = B.us[+v]; if (b && !paused && !special(b)) toast(b.cd > 0 ? `${UNITS[b.u.k].sn}: ще ${Math.ceil(b.cd)} с` : 'Ворогів ще немає'); },
@@ -612,7 +619,9 @@ function frame(t) {
 
 function start(d) {
   let o = d && d.G; if (!valid(o)) { try { o = JSON.parse(localStorage.getItem(KEY)); } catch (e) { o = null; } }
+  const past = oldSeason(o); if (past) try { localStorage.setItem(KEY + '-s' + (o.se || 1), JSON.stringify(o)); localStorage.removeItem(KEY); } catch (e) {} // запасна копія минулого сезону
   had = !!valid(o); if (had) { G = o; moved = migrate(G); } else newGame();
   if (d && d.G && had) show('base'); else show('title');
+  if (past) { $('#modal').innerHTML = '<div class="box"><h2>Новий сезон</h2><p>Гру оновлено, і всі гравці починають із першого дня.</p><div class="row"><button class="hot" data-a="no">Зрозуміло</button></div></div>'; $('#modal').hidden = false; $('#modal [data-a=no]').focus(); }
   requestAnimationFrame(frame);
 }

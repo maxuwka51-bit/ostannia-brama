@@ -33,11 +33,12 @@ function migrate(g) {
   if (old) g.units.forEach(u => { u.sk = {}; u.sp = u.lv - 1; delete u.ch; });
   g.units.forEach(u => { if (u.sk.strug) { u.sk.tavro = u.sk.strug; delete u.sk.strug; } }); // «Боротьбу до кінця» замінила мітка (tavro), очки перейшли
   g.units.forEach(u => { if (SOLO[u.k]) u.w.t = SOLO[u.k]; }); // зброя знахарки стає отруйною, рівень і рідкість ті самі
-  fixRe(g); fixTrade(g); fixLong(g); fixAch(g); g.pv = 3; return old;
+  fixRe(g); fixTrade(g); fixLong(g); fixAch(g); { const q = G; G = g; auFix(); G = q; } g.pv = 3; return old;
 }
 
+const SEASON = 2; // сезон гри: більше число скидає поступ усіх гравців, старі збереження й коди перестають діяти
 function newGame(lead = 'gob') { // lead — герой, якого гравець обрав першим
-  G = {v: 1, pv: 3, nid: 1, day: 1, gold: 80, hp: 100, units: [], inv: [], jew: [], shop: null, dun: {}, ach: {}, av: {}, df: 1, seal: 0, lab: newLab(), stats: newStats(),
+  G = {v: 1, se: SEASON, pv: 3, nid: 1, day: 1, gold: 80, hp: 100, units: [], inv: [], jew: [], shop: null, dun: {}, ach: {}, av: {}, df: 1, seal: 0, lab: newLab(), stats: newStats(),
     opt: {vs: 70, vm: 70, speed: 1, auto: false, sell: 0}, seen: 0, re: newRe()};
   G.units.push(mkUnit(lead, 1, mkItem(1, 0, SOLO[lead] || 'bow'))); G.stats.led[lead] = 1;
   G.units.forEach(u => u.w.nw = 0);

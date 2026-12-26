@@ -2,7 +2,7 @@
 // LBC (lbconf.js) — адреса бази. Порожня — вкладки немає, гра працює як завжди.
 const LB = {key: 'ostannia-brama-lb', me: null, df: null, rows: null, own: null, err: '', busy: 0, tok: null, exp: 0, sending: 0, at: 0};
 try { LB.me = JSON.parse(localStorage.getItem(LB.key)); } catch (e) {}
-if (!LB.me || typeof LB.me !== 'object') LB.me = {name: '', sent: {}}; if (!LB.me.sent) LB.me.sent = {};
+if (!LB.me || typeof LB.me !== 'object') LB.me = {name: '', sent: {}}; if (!LB.me.sent || LB.me.se !== SEASON) LB.me.sent = {}; LB.me.se = SEASON;
 const lbOn = () => typeof LBC === 'object' && !!(LBC && LBC.key && LBC.project);
 const lbSave = () => { try { localStorage.setItem(LB.key, JSON.stringify(LB.me)); } catch (e) {} };
 const lbEsc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
