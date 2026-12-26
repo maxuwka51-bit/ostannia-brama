@@ -85,4 +85,4 @@ function drawCamp(dt) {
   }
   S.bits = S.bits.filter(b => { b.x += b.vx * dt; b.y += b.vy * dt; if (b.g) b.vy += 330 * dt; if (b.g && b.y > fl + p * 4) b.t = 0; g.globalAlpha = Math.max(0, Math.min(1, b.t * 2)); g.fillStyle = b.c || (b.t > .5 ? '#ffe29a' : '#ee7a2a'); g.fillRect(b.x, b.y, p * .8, p * .8); return (b.t -= dt) > 0; }); g.globalAlpha = 1;
 }
-new ResizeObserver(() => { if (scr === 'base') campFit(); }).observe(document.getElementById('base'));
+new ResizeObserver(() => { if (typeof scr !== 'undefined' && scr === 'base') campFit(); }).observe(document.getElementById('base'));

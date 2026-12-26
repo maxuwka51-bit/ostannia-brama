@@ -92,4 +92,4 @@ function quip(k) { // герой підстрибує й каже щось
   q.style.left = x + 'px'; q.style.top = r.top - 6 + 'px'; q.style.setProperty('--tip', r.left + r.width / 2 - x + 'px'); b.classList.remove('hop'); void b.offsetWidth; b.classList.add('hop'); clearTimeout(quipT); quipT = setTimeout(() => { q.hidden = true; }, 3400);
 }
 tEl('title').addEventListener('pointermove', e => { if (e.pointerType === 'mouse' && !still.matches) { tMx = e.clientX / innerWidth * 2 - 1; tMy = e.clientY / innerHeight * 2 - 1; } });
-const titleRO = new ResizeObserver(() => { if (scr === 'title') { titleFit(); $('#quip').hidden = true; } }); titleRO.observe(tcv); titleRO.observe(tEl('mob'));
+const titleRO = new ResizeObserver(() => { if (typeof scr !== 'undefined' && scr === 'title') { titleFit(); $('#quip').hidden = true; } }); titleRO.observe(tcv); titleRO.observe(tEl('mob'));
