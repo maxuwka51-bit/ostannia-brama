@@ -1,0 +1,28 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{db}/documents {
+    // boards/<складність>/scores/<гравець>: читають усі, свій рядок пише лише сам гравець
+    match /boards/{df}/scores/{uid} {
+      function ok(d) {
+        return d.keys().hasOnly(['name', 'day', 'life', 'hero', 'team', 'kills', 'ts'])
+          && d.keys().hasAll(['name', 'day', 'life', 'hero', 'team', 'kills', 'ts'])
+          && d.name is string && d.name.size() >= 2 && d.name.size() <= 16
+          && d.day is int && d.day >= 1 && d.day <= 99999
+          && d.life is int && d.life >= 1 && d.life <= 99999
+          && d.hero in ['gob', 'mush', 'garg', 'guts', 'ghost', 'imp', 'mad', 'bat', 'eye']
+          && d.team is string && d.team.size() <= 40
+          && d.kills is int && d.kills >= 0 && d.kills <= 1000000000000
+          && d.ts == request.time;
+      }
+      allow get: if true;
+      allow list: if request.query.limit <= 1000;
+      allow create: if request.auth != null && request.auth.uid == uid
+        && df.matches('^(1?[0-9]|20)$') && ok(request.resource.data);
+      // день не може зменшитися чи вирости швидше, ніж його можна прожити
+      allow update: if request.auth != null && request.auth.uid == uid && ok(request.resource.data)
+        && request.resource.data.day >= resource.data.day
+        && request.resource.data.day - resource.data.day <= 2 + (request.time.toMillis() - resource.data.ts.toMillis()) / 8000;
+      allow delete: if false;
+    }
+  }
+}

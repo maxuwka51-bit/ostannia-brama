@@ -1,0 +1,14 @@
+Звуки й музика гри «Остання Брама». Усі джерела мають ліцензію CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/): автора вказувати не обов'язково.
+
+Музика
+camp.mp3   - JaggedStone, Loopable Dungeon Ambience - https://opengameart.org/content/loopable-dungeon-ambience
+battle.mp3 - RandomMind, Medieval: Battle - https://opengameart.org/content/medieval-battle
+boss.mp3   - SubspaceAudio (Juhani Junkala), Boss Battle Music - https://opengameart.org/content/boss-battle-music
+
+Звуки (sfx.mp3)
+artisticdude, RPG Sound Pack - https://opengameart.org/content/rpg-sound-pack
+Kenney, 50 RPG sound effects - https://opengameart.org/content/50-rpg-sound-effects
+rubberduck, 80 CC0 creature SFX #2 - https://opengameart.org/content/80-cc0-creture-sfx-2
+untamedpixels, 150 Combat Sound Effects - https://opengameart.org/content/150-combat-sound-effects
+  звідти: Cosmo Myzrail Gorynych (comigo.itch.io/bleeps-n-bloops), Kenney (Impact Sounds, Sci-fi Sounds, RPG Audio), lentikula (Basic, Druid, Healing Spell Impacts)
+Ріг на початку хвилі синтезовано для цієї гри.
