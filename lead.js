@@ -2,7 +2,7 @@
 // LBC (lbconf.js) — адреса бази. Порожня — вкладки немає, гра працює як завжди.
 const LB = {key: 'ostannia-brama-lb', me: null, rows: null, own: null, err: '', busy: 0, tok: null, exp: 0, sending: 0, at: 0};
 try { LB.me = JSON.parse(localStorage.getItem(LB.key)); } catch (e) {}
-if (!LB.me || typeof LB.me !== 'object') LB.me = {name: '', sent: {}}; if (!LB.me.sent || LB.me.se !== SEASON) LB.me.sent = {}; LB.me.se = SEASON;
+if (!LB.me || typeof LB.me !== 'object') LB.me = {name: '', sent: {}}; if (!LB.me.sent || LB.me.se !== SEASON) LB.me = {name: LB.me.name || '', sent: {}}; LB.me.se = SEASON; // новий сезон — новий рядок, ім’я лишається
 const lbOn = () => typeof LBC === 'object' && !!(LBC && LBC.key && LBC.project);
 const lbSave = () => { try { localStorage.setItem(LB.key, JSON.stringify(LB.me)); } catch (e) {} };
 const lbEsc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
@@ -43,9 +43,9 @@ async function lbSend() { // надсилає все, що стало кращи
   } catch (e) { LB.bad = e.code === 403 ? 'Таблиця не прийняла цей результат.' : 'Немає зв’язку. Результат надішлеться після наступного дня.'; }
   LB.sending = 0; if (scr === 'base' && tab === 'lead') { lbLoad(); lbDraw(); }
 }
-const lbRow = (d, df) => { const f = d.fields || {}, n = k => +(f[k] && f[k].integerValue || 0), s = k => String(f[k] && f[k].stringValue || ''); return {uid: d.name.split('/').pop(), df, name: lbName(s('name')) || 'Безіменний', day: n('day'), re: Math.max(0, n('life') - 1), hero: UNITS[s('hero')] ? s('hero') : 'gob'}; };
+const lbRow = (d, df) => { const f = d.fields || {}, n = k => +(f[k] && f[k].integerValue || 0), s = k => String(f[k] && f[k].stringValue || ''); return {uid: d.name.split('/').pop(), df, name: lbName(s('name')) || 'Безіменний', day: n('day'), ts: Date.parse(f.ts && f.ts.timestampValue) || 0, re: Math.max(0, n('life') - 1), hero: UNITS[s('hero')] ? s('hero') : 'gob'}; };
 const LBTOP = 100; // скільки місць показуємо
-const lbBoard = async df => (await lbFetch(`${lbDb()}/boards/${df}:runQuery`, {structuredQuery: {from: [{collectionId: 'scores'}], orderBy: [{field: {fieldPath: 'day'}, direction: 'DESCENDING'}], limit: LBTOP}})).filter(x => x.document).map(x => lbRow(x.document, df));
+const lbBoard = async df => (await lbFetch(`${lbDb()}/boards/${df}:runQuery`, {structuredQuery: {from: [{collectionId: 'scores'}], orderBy: [{field: {fieldPath: 'day'}, direction: 'DESCENDING'}], limit: LBTOP}})).filter(x => x.document).map(x => lbRow(x.document, df)).filter(r => r.ts >= Date.parse(SEASON_AT));
 const lbCmp = (a, b) => b.df - a.df || b.day - a.day || a.re - b.re; // важча складність вище, далі дні, далі менше перероджень
 function lbMerge(all) { // один рядок на гравця: його найкращий результат, а переродження найсвіжіші
   const m = new Map(), re = new Map(); for (const r of all) re.set(r.uid, Math.max(re.get(r.uid) || 0, r.re));

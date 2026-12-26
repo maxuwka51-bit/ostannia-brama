@@ -36,7 +36,7 @@ function migrate(g) {
   fixRe(g); fixTrade(g); fixLong(g); fixAch(g); { const q = G; G = g; auFix(); G = q; } g.pv = 3; return old;
 }
 
-const SEASON = 2; // сезон гри: більше число скидає поступ усіх гравців, старі збереження й коди перестають діяти
+const SEASON = 3, SEASON_AT = '2026-12-26T21:33:01Z'; // SEASON_AT — початок сезону, старіші рядки «Лідерів» не показуємо; сезон гри: більше число скидає поступ усіх гравців, старі збереження й коди перестають діяти
 function newGame(lead = 'gob') { // lead — герой, якого гравець обрав першим
   G = {v: 1, se: SEASON, pv: 3, nid: 1, day: 1, gold: 80, hp: 100, units: [], inv: [], jew: [], shop: null, dun: {}, ach: {}, av: {}, df: 1, seal: 0, lab: newLab(), stats: newStats(),
     opt: {vs: 70, vm: 70, speed: 1, auto: false, sell: 0}, seen: 0, re: newRe()};
